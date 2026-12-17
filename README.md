@@ -1,8 +1,8 @@
 # trex
 
-Zero-ACP, token-efficient cross-harness agent orchestrator built natively on top of the [Rex](https://www.superlogical.com/rex/docs/what-is-rex) terminal multiplexer.
+`trex` is a cross-harness agent orchestrator built on the [Rex](https://www.superlogical.com/rex/docs/what-is-rex) terminal multiplexer.
 
-Any coding agent running inside Rex (**Antigravity**, **Claude Code**, **Codex**, **OpenCode**) can spawn, fan out swarms, message, wait on, diff, merge, and take over subagents in **any model and reasoning effort** — locally or across remote Rex hosts (`-S <host>`) — as real Rex panes/tabs.
+An agent running in Rex (Antigravity, Claude Code, Codex, or OpenCode) can spawn subagents and swarms in any model and reasoning effort, message them, wait for results, diff and merge their changes, or hand panes back to you. Workers run as real Rex tabs or splits, either locally or on remote Rex hosts (`-S <host>`).
 
 ## Architecture
 
@@ -21,16 +21,17 @@ flowchart LR
     U -. "Click pane anytime" .-> W
 ```
 
-## Highlights
+## What it does
 
-* **Zero ACP / Zero SDK bloat:** Single ~4 MB static Go binary driving native CLIs inside real Rex blocks.
-* **Dynamic live model catalog + fuzzy routing:** Zero hardcoded model slugs. Pass `--model "deepseek flash"` or `--model "opus"` and `trex` resolves the exact slug from live harness catalogs, routing every model to its **native harness** by default (override with `--harness` or `model@harness`) and **`high` reasoning effort** by default.
-* **1-call deterministic swarms (`trex swarm`):** Fan out homogeneous (`--model ... --count N`) or heterogeneous (`--models "a,b@harness"`) workers into one named Rex session (unlimited parallelism by default, optional `--concurrency N` for large batches, optional `--json-schema` returning typed `output_json`), wait via `rex events` + hooks, and auto-close the session when results arrive.
-* **Zero screen-scraping:** Native `Stop` hooks + JSONL transcript extraction + OSC 7501 status return compact summaries + `git diff --stat`.
-* **Recursion guard (`TREX_DEPTH`):** Spawned workers cannot spawn runaway grandchildren unless their parent explicitly grants `--allow-nested`.
-* **Worktree finish loop (`trex diff` & `trex merge`):** Edit safely in parallel with `--worktree`, inspect full committed + uncommitted + untracked patches with `trex diff <id>`, and merge + clean up the worktree/branch/pane in one command with `trex merge <id>`.
+`trex` is a ~4 MB static Go binary that runs each harness CLI directly inside Rex blocks, with no ACP layer or provider SDKs.
 
-## Build & Install
+* Model routing is live and fuzzy. `trex` reads catalogs from your installed harnesses, so `--model "deepseek flash"` or `--model "opus"` resolves to the current slug automatically. Each model defaults to its native harness (override with `--harness` or `model@harness`) and `high` reasoning effort.
+* `trex swarm` runs homogeneous (`--model ... --count N`) or mixed (`--models "a,b@harness"`) workers inside one named Rex session, waits on `rex events` and hooks, and closes the session once results return. All workers run at the same time by default; pass `--concurrency N` to cap active slots on large batches, or `--json-schema` to parse results into `output_json`.
+* Results come from native `Stop` hooks, JSONL transcripts, and OSC 7501 status events, which return a compact summary and `git diff --stat`.
+* `TREX_DEPTH` stops spawned workers from launching sub-workers unless the parent passed `--allow-nested`.
+* `--worktree` gives each worker its own branch. `trex diff <id>` prints committed, uncommitted, and untracked changes, and `trex merge <id>` merges the branch back while removing the worktree, branch, and pane.
+
+## Build and install
 
 ```sh
 go build -o bin/trex ./cmd/trex
@@ -38,7 +39,7 @@ ln -sf "$PWD/bin/trex" ~/.local/bin/trex
 trex setup
 ```
 
-## Quick Usage
+## Quick usage
 
 ```sh
 # 1-call multi-agent swarm (named Rex session + parallel wait + auto-cleanup)
